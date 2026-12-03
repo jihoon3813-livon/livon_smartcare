@@ -1028,7 +1028,11 @@ async function handleApiRequest(req, res) {
     return await handleConvexApiRequest(req, res, parsedUrl, pathname, method);
   }
 
-  const store = readStore();
+  sendJson(res, 500, {
+    ok: false,
+    error: "CONVEX_URL 환경 변수가 설정되지 않았습니다. 서버(Convex) 연결을 확인해 주세요."
+  });
+  return true;
 
   try {
     // 1. Public bootstrap endpoint for homepage & cloned landing pages

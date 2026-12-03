@@ -7,5 +7,8 @@
     "dev": "node hoon/livon-smartcare-antigravity/dev-server.js",
     "start": "node hoon/livon-smartcare-antigravity/dev-server.js",
     "check": "node --check hoon/livon-smartcare-antigravity/app.js && node --check hoon/livon-smartcare-antigravity/story.js && node --check hoon/livon-smartcare-antigravity/cms-client.js && node --check hoon/livon-smartcare-antigravity/admin.js && node --check hoon/livon-smartcare-antigravity/server-api.js && node --check hoon/livon-smartcare-antigravity/dev-server.js && node --check api/index.js"
+  },
+  "dependencies": {
+    "convex": "^1.45.0"
   }
 }

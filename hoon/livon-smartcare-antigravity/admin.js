@@ -1,9 +1,5 @@
 (function () {
   const LS_TOKEN_KEY = "livon_admin_token";
-  const LS_CONFIG_KEY = "livon_cms_site_config";
-  const LS_LANDINGS_KEY = "livon_cms_landings";
-  const LS_CONSULTS_KEY = "livon_cms_consults";
-  const LS_VISITS_KEY = "livon_cms_visits";
 
   const STATUS_META = {
     new: { label: "신규접수", cls: "st-new" },
@@ -63,30 +59,6 @@
   let activeTab = "dashboard";
   let consultStatusFilter = "all";
   let editingLandingId = null;
-
-  function readLS(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  function writeLS(key, val) {
-    try {
-      localStorage.setItem(key, JSON.stringify(val));
-    } catch {
-      // Ignore quota errors
-    }
-  }
-
-  function persistLocalMirror() {
-    if (state.siteConfig) writeLS(LS_CONFIG_KEY, state.siteConfig);
-    writeLS(LS_LANDINGS_KEY, state.landings || []);
-    writeLS(LS_CONSULTS_KEY, state.consults || []);
-    writeLS(LS_VISITS_KEY, state.visits || []);
-  }
 
   let toastTimer = null;
   function showToast(msg) {
@@ -304,55 +276,24 @@
   }
 
   async function loadAdminState() {
-    const localCfg = readLS(LS_CONFIG_KEY, null);
-    const localLandings = readLS(LS_LANDINGS_KEY, []);
-    const localConsults = readLS(LS_CONSULTS_KEY, []);
-    const localVisits = readLS(LS_VISITS_KEY, []);
-
     try {
       const data = await apiFetch("/api/admin/state");
-      const srvCfg = data.siteConfig;
-      const localTime = localCfg && localCfg.updatedAt ? Date.parse(localCfg.updatedAt) : 0;
-      const srvTime = srvCfg && srvCfg.updatedAt ? Date.parse(srvCfg.updatedAt) : 0;
-
-      const needSyncUp = localCfg && localTime > srvTime;
-      state.siteConfig = needSyncUp ? localCfg : srvCfg;
-      state.landings = mergeById(data.landings, localLandings);
-      state.consults = mergeById(data.consults, localConsults).sort(
+      state.siteConfig = data.siteConfig;
+      state.landings = [...(data.landings || [])];
+      state.consults = [...(data.consults || [])].sort(
         (a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0)
       );
-      state.visits = mergeById(data.visits, localVisits).sort(
+      state.visits = [...(data.visits || [])].sort(
         (a, b) => Date.parse(b.timestamp || 0) - Date.parse(a.timestamp || 0)
       );
-
-      persistLocalMirror();
-      if (needSyncUp) {
-        apiFetch("/api/admin/sync", {
-          method: "POST",
-          body: JSON.stringify(state)
-        }).catch(() => {});
-      }
       return true;
     } catch (err) {
       if (err.status === 401) {
         logout();
         return false;
       }
-      // Offline / pure static fallback (works even on first visit when localStorage is empty)
-      if (localCfg) {
-        state.siteConfig = localCfg;
-        state.landings = localLandings;
-        state.consults = localConsults;
-        state.visits = localVisits;
-      } else {
-        const fb = createClientFallbackState();
-        state.siteConfig = fb.siteConfig;
-        state.landings = fb.landings;
-        state.consults = localConsults.length ? localConsults : fb.consults;
-        state.visits = localVisits.length ? localVisits : fb.visits;
-        persistLocalMirror();
-      }
-      return true;
+      showToast("서버 데이터를 불러오지 못했습니다: " + (err.message || "연결 오류"));
+      return false;
     }
   }
 
@@ -610,21 +551,11 @@
       });
       const idx = state.consults.findIndex(c => c.id === id);
       if (idx !== -1 && res.consult) state.consults[idx] = res.consult;
-    } catch {
-      const idx = state.consults.findIndex(c => c.id === id);
-      if (idx !== -1) {
-        const curr = state.consults[idx];
-        const nowIso = new Date().toISOString();
-        const history = [...(curr.history || [])];
-        if (patch.historyNote || (patch.status && patch.status !== curr.status)) {
-          history.push({ at: nowIso, status: patch.status || curr.status, note: patch.historyNote || "정보 수정" });
-        }
-        state.consults[idx] = { ...curr, ...patch, updatedAt: nowIso, history };
-      }
+      renderConsultsTab();
+      if (activeTab === "dashboard") renderDashboard();
+    } catch (err) {
+      alert("상담 정보 저장 실패: " + (err.message || "서버 연결 오류"));
     }
-    persistLocalMirror();
-    renderConsultsTab();
-    if (activeTab === "dashboard") renderDashboard();
   }
 
   function openConsultDetailModal(id) {
@@ -710,7 +641,6 @@
         // Offline fallback
       }
       state.consults = state.consults.filter(item => item.id !== c.id);
-      persistLocalMirror();
       dialog.close();
       renderConsultsTab();
       showToast("상담 내역이 삭제되었습니다.");
@@ -922,7 +852,6 @@
 
   async function saveSiteConfig(successMessage) {
     state.siteConfig.updatedAt = new Date().toISOString();
-    persistLocalMirror();
     try {
       const res = await apiFetch("/api/admin/config", {
         method: "PUT",
@@ -930,12 +859,11 @@
       });
       if (res.siteConfig) {
         state.siteConfig = res.siteConfig;
-        persistLocalMirror();
       }
-    } catch {
-      // Saved to local mirror
+      showToast(successMessage || "설정이 서버에 저장되어 홈페이지에 즉시 반영되었습니다.");
+    } catch (err) {
+      alert("서버 저장 실패: " + (err.message || "연결 오류"));
     }
-    showToast(successMessage || "설정이 저장되어 홈페이지에 즉시 반영되었습니다.");
   }
 
   // ==================== 4. TOP BAR & POPUPS EDITOR ====================
@@ -1217,8 +1145,7 @@
         }
         state.landings = state.landings.filter(l => l.id !== lp.id);
         if (editingLandingId === lp.id) editingLandingId = null;
-        persistLocalMirror();
-        renderLandingsTab();
+          renderLandingsTab();
         renderLandingDetailEditor();
         showToast("복제 랜딩페이지가 삭제되었습니다.");
       });
@@ -1349,7 +1276,6 @@
         const idx = state.landings.findIndex(item => item.id === lp.id);
         if (idx !== -1) state.landings[idx] = { ...lp, ...payload, updatedAt: new Date().toISOString() };
       }
-      persistLocalMirror();
       renderLandingsTab();
       showToast(`[${payload.name}] 랜딩 설정이 저장되었습니다.`);
     };
@@ -1763,8 +1689,7 @@
           consults: parsed.consults || [],
           visits: parsed.visits || []
         };
-        persistLocalMirror();
-        await apiFetch("/api/admin/sync", { method: "POST", body: JSON.stringify(state) }).catch(() => {});
+        await apiFetch("/api/admin/sync", { method: "POST", body: JSON.stringify(state) });
         renderAll();
         showToast("데이터 복원이 완료되었습니다.");
       } catch (err) {
@@ -1956,7 +1881,6 @@
           history: [{ at: nowIso, status: payload.status, note: "어드민 수동 상담 등록" }]
         });
       }
-      persistLocalMirror();
       document.getElementById("modal-manual-consult").close();
       renderConsultsTab();
       showToast("수동 상담 내역이 등록되었습니다.");
@@ -2026,7 +1950,6 @@
         state.landings.unshift(created);
         editingLandingId = created.id;
       }
-      persistLocalMirror();
       document.getElementById("modal-clone-landing").close();
       renderLandingsTab();
       showToast(`복제 랜딩페이지 [/l/${payload.slug}]가 생성되었습니다.`);
@@ -2067,7 +1990,6 @@
         // Offline fallback
       }
       state.visits = (state.visits || []).filter(v => !v.isSample);
-      persistLocalMirror();
       renderAnalyticsTab();
       showToast("샘플 방문 로그가 삭제되었습니다.");
     });

@@ -1,8 +1,4 @@
 (function () {
-  const LS_CONFIG_KEY = "livon_cms_site_config";
-  const LS_LANDINGS_KEY = "livon_cms_landings";
-  const LS_CONSULTS_KEY = "livon_cms_consults";
-  const LS_VISITS_KEY = "livon_cms_visits";
   const SS_SESSION_KEY = "livon_visitor_session";
 
   function getLandingSlug() {
@@ -23,23 +19,6 @@
       return sid;
     } catch {
       return "sess-" + Date.now();
-    }
-  }
-
-  function readJsonLS(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  function writeJsonLS(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // Ignore storage quota errors
     }
   }
 
@@ -583,7 +562,7 @@
     return "referral";
   }
 
-  async function recordPageVisit(slug, landingName, serverIp) {
+  async function recordPageVisit(slug) {
     const sessionId = getSessionId();
     const params = new URLSearchParams(location.search);
     const payload = {
@@ -599,62 +578,15 @@
       screen: `${window.screen.width}x${window.screen.height}`
     };
 
-    let resolvedIp = serverIp || "127.0.0.1";
     try {
-      const resp = await fetch("/api/track", {
+      await fetch("/api/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      if (resp.ok) {
-        const data = await resp.json();
-        if (data && data.ip) resolvedIp = data.ip;
-      }
     } catch {
-      // Static fallback
+      // Ignore network errors for analytics tracking
     }
-
-    // Mirror visit locally as resilient backup
-    const now = new Date();
-    const kst = new Date(now.getTime() + 9 * 3600000);
-    const env = detectClientEnv();
-    let domain = "(직접 유입)";
-    if (payload.referrer) {
-      try {
-        const u = new URL(payload.referrer);
-        domain = u.hostname.replace(/^www\./, "");
-        if (domain === location.hostname.replace(/^www\./, "")) domain = "(내부 이동)";
-      } catch {
-        domain = payload.referrer.slice(0, 50);
-      }
-    }
-
-    const localVisits = readJsonLS(LS_VISITS_KEY, []);
-    localVisits.unshift({
-      id: "v-local-" + Date.now(),
-      timestamp: now.toISOString(),
-      date: kst.toISOString().slice(0, 10),
-      hour: kst.getUTCHours(),
-      ip: resolvedIp,
-      sessionId,
-      landingSlug: slug,
-      landingName: landingName || (slug === "main" ? "메인 홈페이지" : slug),
-      path: payload.path,
-      referrer: payload.referrer,
-      referrerDomain: domain,
-      channel: domain === "(내부 이동)" ? "direct" : classifyChannelLocal(payload.referrer, payload.utmSource, payload.utmMedium),
-      utmSource: payload.utmSource,
-      utmMedium: payload.utmMedium,
-      utmCampaign: payload.utmCampaign,
-      device: env.device,
-      os: env.os,
-      browser: env.browser,
-      screen: payload.screen,
-      converted: false,
-      telClicked: false,
-      isSample: false
-    });
-    writeJsonLS(LS_VISITS_KEY, localVisits.slice(0, 1000));
   }
 
   // Track phone link clicks
@@ -667,13 +599,6 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ eventType: "tel_click", sessionId })
     }).catch(() => {});
-
-    const localVisits = readJsonLS(LS_VISITS_KEY, []);
-    const target = localVisits.find(v => v.sessionId === sessionId);
-    if (target) {
-      target.telClicked = true;
-      writeJsonLS(LS_VISITS_KEY, localVisits);
-    }
   });
 
   // Expose consultation submission handler for app.js
@@ -695,89 +620,34 @@
       utmMedium: params.get("utm_medium") || ""
     };
 
-    let apiResult = null;
-    try {
-      const resp = await fetch("/api/consults", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      });
-      if (resp.ok) {
-        apiResult = await resp.json();
-      }
-    } catch {
-      // Fallback below
+    const resp = await fetch("/api/consults", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.error || "상담 접수에 실패했습니다. 잠시 후 다시 시도해 주세요.");
     }
-
-    const nowIso = new Date().toISOString();
-    const env = detectClientEnv();
-    const record = (apiResult && apiResult.consult) || {
-      id: "CS-" + nowIso.slice(0, 10).replace(/-/g, "") + "-" + String(Math.floor(Math.random() * 900) + 100),
-      name,
-      phone,
-      region,
-      memo,
-      status: "new",
-      assignee: "미배정",
-      adminNote: "",
-      landingSlug: slug,
-      landingName: currentLandingName,
-      channel: classifyChannelLocal(body.referrer, body.utmSource, body.utmMedium),
-      referrer: body.referrer,
-      ip: "127.0.0.1",
-      device: env.device,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      history: [{ at: nowIso, status: "new", note: `온라인 상담 접수 (${currentLandingName})` }]
-    };
-
-    const cachedConsults = readJsonLS(LS_CONSULTS_KEY, []);
-    if (!cachedConsults.some(c => c.id === record.id)) {
-      cachedConsults.unshift(record);
-      writeJsonLS(LS_CONSULTS_KEY, cachedConsults);
-    }
-
-    const localVisits = readJsonLS(LS_VISITS_KEY, []);
-    const v = localVisits.find(item => item.sessionId === sessionId);
-    if (v) {
-      v.converted = true;
-      writeJsonLS(LS_VISITS_KEY, localVisits);
-    }
-
-    return { ok: true, consult: record };
+    return { ok: true, consult: data.consult };
   };
 
   async function initCmsClient() {
     const slug = getLandingSlug();
-    let siteConfig = readJsonLS(LS_CONFIG_KEY, null);
-    const localLandings = readJsonLS(LS_LANDINGS_KEY, []);
-    let activeLanding = slug !== "main" ? localLandings.find(l => l.slug === slug) || null : null;
-    let clientIp = "";
+    let siteConfig = null;
+    let activeLanding = null;
 
     try {
       const resp = await fetch(`/api/bootstrap?lp=${encodeURIComponent(slug)}`, { cache: "no-store" });
       if (resp.ok) {
         const data = await resp.json();
-        clientIp = data.clientIp || "";
-        if (data.siteConfig) {
-          // Prefer whichever config was updated more recently (protects against serverless cold start reset)
-          const localTime = siteConfig && siteConfig.updatedAt ? Date.parse(siteConfig.updatedAt) : 0;
-          const serverTime = data.siteConfig.updatedAt ? Date.parse(data.siteConfig.updatedAt) : 0;
-          if (!siteConfig || serverTime >= localTime) {
-            siteConfig = data.siteConfig;
-            writeJsonLS(LS_CONFIG_KEY, siteConfig);
-          }
-        }
+        siteConfig = data.siteConfig || null;
         if (slug !== "main" && data.landing) {
-          const localLpTime = activeLanding && activeLanding.updatedAt ? Date.parse(activeLanding.updatedAt) : 0;
-          const serverLpTime = data.landing.updatedAt ? Date.parse(data.landing.updatedAt) : 0;
-          if (!activeLanding || serverLpTime >= localLpTime) {
-            activeLanding = data.landing;
-          }
+          activeLanding = data.landing;
         }
       }
     } catch {
-      // Static fallback uses localStorage or built-in HTML defaults
+      // Server unreachable: keep built-in HTML defaults without local storage fallback
     }
 
     if (siteConfig) {
@@ -801,7 +671,7 @@
       }
     }
 
-    recordPageVisit(slug, currentLandingName, clientIp);
+    recordPageVisit(slug);
   }
 
   if (document.readyState === "loading") {
