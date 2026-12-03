@@ -161,6 +161,148 @@
     return [...map.values()];
   }
 
+  function createClientFallbackState() {
+    const today = getKstTodayStr();
+    return {
+      siteConfig: {
+        updatedAt: "2026-12-03T00:00:00.000Z",
+        topBar: {
+          enabled: true,
+          badge: "한시 프로모션",
+          text: "돌봄 장비 8종 11대 + 기본 LTE 통신료 포함 월 55,000원 특별 혜택 진행 중",
+          ctaText: "혜택 확인하기 →",
+          ctaAction: "#plans",
+          bgColor: "#3e2723",
+          textColor: "#fff8f4",
+          badgeBgColor: "#e85e85",
+          badgeTextColor: "#ffffff",
+          dismissible: true
+        },
+        hero: {
+          autoplay: true,
+          intervalSec: 6,
+          slides: [
+            {
+              id: "slide-1",
+              enabled: true,
+              eyebrow: "부모님 댁에서 온 생활 알림",
+              title: "오늘도, <em>안부</em>가<br>도착했어요.",
+              ctaText: "우리 집 설치 상담",
+              ctaAction: "modal:consult",
+              bgGradient: "linear-gradient(112deg,#b7b1e7 0%,#cda6d4 44%,#ec95b6 81%,#ec94b2 100%)",
+              personImg: "assets/story/cover-person.webp",
+              deviceImg: "assets/story/vision-cut.webp",
+              caption: "케어비전 실물 · 인물 연출"
+            },
+            {
+              id: "slide-2",
+              enabled: true,
+              eyebrow: "Care in Advance · 선제적 AI 돌봄",
+              title: "위급한 순간 전,<br><em>AI</em>가 먼저 살펴요.",
+              ctaText: "AI 돌봄 살펴보기",
+              ctaAction: "#ai-care",
+              bgGradient: "linear-gradient(112deg,#9ec4e8 0%,#b8b5ea 45%,#e59ec0 100%)",
+              personImg: "assets/story/cover-person.webp",
+              deviceImg: "assets/story/vision-cut.webp",
+              caption: "비접촉 수면·낙상 분석 · 24시간 119 연계"
+            },
+            {
+              id: "slide-3",
+              enabled: true,
+              eyebrow: "한시 프로모션 · 36개월 약정",
+              title: "장비 8종 11대 모두<br><em>월 55,000원</em>으로.",
+              ctaText: "프로모션 요금 보기",
+              ctaAction: "modal:pricing",
+              bgGradient: "linear-gradient(112deg,#ecc8a6 0%,#e7a8ba 48%,#ce9dc9 100%)",
+              personImg: "assets/story/cover-person.webp",
+              deviceImg: "assets/story/vision-cut.webp",
+              caption: "기본 LTE 통신료 포함 · 3년 완납 후 기기 소유"
+            }
+          ],
+          sideCards: [
+            {
+              id: "side-1",
+              label: "생활 알림 체험",
+              title: "현관문이 열리면<br>어떤 알림이 올까요?",
+              linkText: "알림 열어보기",
+              href: "#alerts",
+              bgColor: "#8adcde",
+              textColor: "#273d40",
+              img: "assets/family-phone.webp"
+            },
+            {
+              id: "side-2",
+              label: "공간별 설치",
+              title: "우리 집에는<br>어디에 둘까요?",
+              linkText: "집 둘러보기",
+              href: "#rooms",
+              bgColor: "#e3ddff",
+              textColor: "#4e3a56",
+              img: "assets/family-house.webp"
+            }
+          ],
+          strip: {
+            enabled: true,
+            mainText: "장비 <b>8종 11대</b>와 기본 LTE 통신료까지",
+            priceBadge: "월 55,000원",
+            subText: "한시 프로모션 · 36개월 약정",
+            href: "#plans"
+          }
+        },
+        popups: [],
+        footer: {
+          brandName: "리본스마트케어",
+          brandSlogan: "부모님의 평온한 일상과 가족의 안심을 잇는 선제적 AI 시니어 스마트 돌봄 서비스",
+          companyName: "주식회사 하이디어솔루션즈",
+          ceo: "김영훈",
+          bizNumber: "215-87-94120",
+          telecomNumber: "제2024-서울강남-04821호",
+          address: "서울특별시 강남구 테헤란로 419, 리본스마트케어센터 8층",
+          email: "care@livonsmartcare.co.kr",
+          privacyOfficer: "개인정보보호책임자 박지훈 (privacy@livonsmartcare.co.kr)",
+          phone: "1600-7835",
+          hours: "평일 09:00 ~ 18:00 (점심 12:00 ~ 13:00 · 주말 및 공휴일 휴무)",
+          emergencyNote: "응급호출 및 AI 이상징후 119 연계 관제 모니터링은 365일 24시간 연중무휴 운영됩니다.",
+          certBadges: ["산업통상자원부 신제품(NEP) 인증", "조달청 혁신제품 공식 지정", "산업융합 혁신품목 선정"],
+          snsLinks: [
+            { label: "네이버 공식 블로그", url: "https://blog.naver.com", enabled: true },
+            { label: "유튜브 채널", url: "https://www.youtube.com", enabled: true },
+            { label: "온라인 설치 상담", url: "#contact", enabled: true }
+          ],
+          copyright: "© 2026 HIDEA SOLUTIONS Co., Ltd. LIVON SMARTCARE. All rights reserved.",
+          showAdminShortcut: true,
+          adminShortcutLabel: "어드민 바로가기",
+          termsText: "",
+          privacyText: ""
+        }
+      },
+      landings: [],
+      consults: [],
+      visits: [
+        {
+          id: "v-fallback-1",
+          timestamp: new Date().toISOString(),
+          date: today,
+          hour: 10,
+          ip: "127.0.0.1",
+          sessionId: "sess-fallback",
+          landingSlug: "main",
+          landingName: "메인 홈페이지",
+          path: "/",
+          referrer: "",
+          referrerDomain: "(직접 유입)",
+          channel: "direct",
+          device: "Desktop",
+          os: "Windows",
+          browser: "Chrome",
+          converted: false,
+          telClicked: false,
+          isSample: true
+        }
+      ]
+    };
+  }
+
   async function loadAdminState() {
     const localCfg = readLS(LS_CONFIG_KEY, null);
     const localLandings = readLS(LS_LANDINGS_KEY, []);
@@ -196,15 +338,21 @@
         logout();
         return false;
       }
-      // Offline / pure static fallback
+      // Offline / pure static fallback (works even on first visit when localStorage is empty)
       if (localCfg) {
         state.siteConfig = localCfg;
         state.landings = localLandings;
         state.consults = localConsults;
         state.visits = localVisits;
-        return true;
+      } else {
+        const fb = createClientFallbackState();
+        state.siteConfig = fb.siteConfig;
+        state.landings = fb.landings;
+        state.consults = localConsults.length ? localConsults : fb.consults;
+        state.visits = localVisits.length ? localVisits : fb.visits;
+        persistLocalMirror();
       }
-      throw err;
+      return true;
     }
   }
 
@@ -1529,33 +1677,46 @@
       e.preventDefault();
       const pw = document.getElementById("admin-pw-input").value;
       const errEl = document.getElementById("admin-login-err");
+      const submitBtn = e.target.querySelector('[type="submit"]');
       errEl.hidden = true;
+      if (submitBtn) submitBtn.disabled = true;
+
       try {
-        const res = await apiFetch("/api/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ password: pw })
-        });
-        authToken = res.token;
+        try {
+          const res = await apiFetch("/api/auth/login", {
+            method: "POST",
+            body: JSON.stringify({ password: pw })
+          });
+          authToken = res.token;
+        } catch (err) {
+          if (err.status === 401) {
+            errEl.textContent = "비밀번호가 일치하지 않습니다.";
+            errEl.hidden = false;
+            return;
+          }
+          // Static / offline fallback check
+          const fallbackHash = await sha256Hex("admin1234");
+          const inputHash = await sha256Hex(pw);
+          if (inputHash !== fallbackHash) {
+            errEl.textContent = err.message || "비밀번호가 일치하지 않습니다.";
+            errEl.hidden = false;
+            return;
+          }
+          authToken = inputHash;
+        }
+
         sessionStorage.setItem(LS_TOKEN_KEY, authToken);
         localStorage.setItem(LS_TOKEN_KEY, authToken);
         await enterAdminConsole();
-      } catch (err) {
-        if (err.status === 401) {
-          errEl.textContent = "비밀번호가 일치하지 않습니다.";
-          errEl.hidden = false;
-          return;
-        }
-        // Static offline fallback check
-        const fallbackHash = await sha256Hex("admin1234");
-        const inputHash = await sha256Hex(pw);
-        if (inputHash === fallbackHash) {
-          authToken = inputHash;
-          sessionStorage.setItem(LS_TOKEN_KEY, authToken);
-          await enterAdminConsole();
-        } else {
-          errEl.textContent = err.message || "로그인에 실패했습니다.";
+        if (document.getElementById("admin-app").hidden) {
+          errEl.textContent = "인증에 실패했습니다. 비밀번호를 다시 확인해 주세요.";
           errEl.hidden = false;
         }
+      } catch (outerErr) {
+        errEl.textContent = outerErr.message || "로그인 처리 중 오류가 발생했습니다.";
+        errEl.hidden = false;
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
 

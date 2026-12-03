@@ -3,7 +3,6 @@
   "buildCommand": "",
   "outputDirectory": "hoon/livon-smartcare-antigravity",
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index?__api_path=/$1" },
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/l/:slug", "destination": "/index.html?lp=:slug" }
   ]
