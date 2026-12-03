@@ -197,43 +197,44 @@ if (consultForm) {
       return;
     }
 
-    const record = {
-      name,
-      phone,
-      region,
-      memo,
-      submittedAt: new Date().toLocaleString("ko-KR")
-    };
-    try {
-      const saved = JSON.parse(localStorage.getItem("livon_consults") || "[]");
-      saved.push(record);
-      localStorage.setItem("livon_consults", JSON.stringify(saved));
-    } catch {
-      // Ignore storage errors in restricted contexts
-    }
+    const nowStr = new Date().toLocaleString("ko-KR");
+    const submitBtn = consultForm.querySelector('[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
 
-    if (completeDetails) {
-      completeDetails.replaceChildren();
-      const rows = [
-        ["신청자 이름", name],
-        ["연락처", phone],
-        ["설치 희망 지역", region]
-      ];
-      if (memo) rows.push(["문의사항", memo]);
-      rows.push(["접수 일시", record.submittedAt]);
-      for (const [label, val] of rows) {
-        const wrap = document.createElement("div");
-        const dt = document.createElement("dt");
-        const dd = document.createElement("dd");
-        dt.textContent = label;
-        dd.textContent = val;
-        wrap.append(dt, dd);
-        completeDetails.append(wrap);
+    const finishSubmit = (consultId) => {
+      if (submitBtn) submitBtn.disabled = false;
+      if (completeDetails) {
+        completeDetails.replaceChildren();
+        const rows = [];
+        if (consultId) rows.push(["접수 번호", consultId]);
+        rows.push(
+          ["신청자 이름", name],
+          ["연락처", phone],
+          ["설치 희망 지역", region]
+        );
+        if (memo) rows.push(["문의사항", memo]);
+        rows.push(["접수 일시", nowStr]);
+        for (const [label, val] of rows) {
+          const wrap = document.createElement("div");
+          const dt = document.createElement("dt");
+          const dd = document.createElement("dd");
+          dt.textContent = label;
+          dd.textContent = val;
+          wrap.append(dt, dd);
+          completeDetails.append(wrap);
+        }
       }
-    }
+      consultForm.reset();
+      openDialog("complete", submitBtn);
+    };
 
-    consultForm.reset();
-    openDialog("complete", consultForm.querySelector('[type="submit"]'));
+    if (typeof window.livonSubmitConsult === "function") {
+      window.livonSubmitConsult({ name, phone, region, memo })
+        .then(res => finishSubmit(res && res.consult ? res.consult.id : ""))
+        .catch(() => finishSubmit(""));
+    } else {
+      finishSubmit("");
+    }
   });
 }
 
