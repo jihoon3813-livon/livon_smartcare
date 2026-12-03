@@ -354,6 +354,20 @@
     if (!root || !Array.isArray(popups)) return;
     root.replaceChildren();
 
+    function syncPopupBackdrop() {
+      const hasCards = root.querySelectorAll(".layer-popup-card").length > 0;
+      root.classList.toggle("has-backdrop", hasCards);
+    }
+
+    root.onclick = e => {
+      if (e.target !== root) return;
+      const cards = root.querySelectorAll(".layer-popup-card");
+      if (cards.length) {
+        cards[cards.length - 1].remove();
+        syncPopupBackdrop();
+      }
+    };
+
     const kstNow = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
 
     popups.forEach((popup, index) => {
@@ -364,7 +378,7 @@
       if (isHiddenToday(hideKey)) return;
 
       const card = document.createElement("aside");
-      const pos = popup.position || "left";
+      const pos = popup.position || "center";
       card.className = `layer-popup-card pos-${pos}`;
       card.style.setProperty("--popup-w", (Number(popup.width) || 400) + "px");
       if (pos !== "center" && index > 0) {
@@ -412,6 +426,7 @@
         cta.textContent = popup.ctaText;
         cta.addEventListener("click", () => {
           card.remove();
+          syncPopupBackdrop();
           triggerAction(popup.ctaAction || "modal:consult", cta);
         });
         body.appendChild(cta);
@@ -429,6 +444,7 @@
         todayBtn.addEventListener("click", () => {
           hideForToday(hideKey);
           card.remove();
+          syncPopupBackdrop();
         });
         foot.appendChild(todayBtn);
       } else {
@@ -439,12 +455,16 @@
       closeBtn.type = "button";
       closeBtn.className = "layer-popup-close-strong";
       closeBtn.textContent = "닫기 ✕";
-      closeBtn.addEventListener("click", () => card.remove());
+      closeBtn.addEventListener("click", () => {
+        card.remove();
+        syncPopupBackdrop();
+      });
       foot.appendChild(closeBtn);
 
       card.appendChild(foot);
       root.appendChild(card);
     });
+    syncPopupBackdrop();
   }
 
   function applyFooter(footer, phoneOverride) {

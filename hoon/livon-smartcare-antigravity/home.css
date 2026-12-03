@@ -658,6 +658,12 @@
   inset: 0;
   z-index: 90;
   pointer-events: none;
+  transition: background-color 0.25s ease;
+}
+.popup-layer-root.has-backdrop {
+  background: rgba(34, 21, 29, 0.56);
+  backdrop-filter: blur(2px);
+  pointer-events: auto;
 }
 .layer-popup-card {
   position: fixed;

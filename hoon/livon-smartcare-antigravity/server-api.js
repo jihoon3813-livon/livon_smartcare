@@ -4,9 +4,84 @@ const crypto = require("crypto");
 
 const IS_VERCEL = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const LOCAL_DATA_DIR = path.join(__dirname, "data");
+const REPO_ROOT = path.resolve(__dirname, "../..");
 const STORE_PATH = IS_VERCEL
   ? path.join("/tmp", "livon-cms-store.json")
   : path.join(LOCAL_DATA_DIR, "cms-store.json");
+
+function loadLocalEnvFiles() {
+  if (IS_VERCEL) return;
+  for (const filename of [".env.local", ".env"]) {
+    const filePath = path.join(REPO_ROOT, filename);
+    if (!fs.existsSync(filePath)) continue;
+    try {
+      const lines = fs.readFileSync(filePath, "utf8").split(/\r?\n/);
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#")) continue;
+        const eqIdx = trimmed.indexOf("=");
+        if (eqIdx === -1) continue;
+        const key = trimmed.slice(0, eqIdx).trim();
+        let val = trimmed.slice(eqIdx + 1).trim();
+        if ((val.startsWith("\"") && val.endsWith("\"")) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        if (key && process.env[key] === undefined) {
+          process.env[key] = val;
+        }
+      }
+    } catch (err) {
+      console.warn(`Failed to load ${filename}:`, err.message);
+    }
+  }
+}
+
+loadLocalEnvFiles();
+
+function getConvexUrl() {
+  const raw = process.env.CONVEX_URL || process.env.NEXT_PUBLIC_CONVEX_URL || process.env.VITE_CONVEX_URL || "";
+  return raw.trim().replace(/\/+$/, "");
+}
+
+let convexSeeded = false;
+let convexSeedPromise = null;
+
+async function convexCall(kind, fnPath, args = {}) {
+  const baseUrl = getConvexUrl();
+  if (!baseUrl) {
+    throw new Error("CONVEX_URL is not configured");
+  }
+  const res = await fetch(`${baseUrl}/api/${kind}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path: fnPath, args, format: "json" })
+  });
+  const data = await res.json();
+  if (!res.ok || data.status !== "success") {
+    throw new Error(data.errorMessage || data.message || `Convex ${kind} failed (${res.status})`);
+  }
+  return data.value;
+}
+
+const convexQuery = (fnPath, args) => convexCall("query", fnPath, args);
+const convexMutation = (fnPath, args) => convexCall("mutation", fnPath, args);
+
+async function ensureConvexSeeded() {
+  if (convexSeeded) return;
+  if (!convexSeedPromise) {
+    convexSeedPromise = (async () => {
+      const initialized = await convexQuery("cms:isInitialized", {});
+      if (!initialized) {
+        const initial = getDefaultStore();
+        await convexMutation("cms:seedIfEmpty", initial);
+      }
+      convexSeeded = true;
+    })().finally(() => {
+      convexSeedPromise = null;
+    });
+  }
+  await convexSeedPromise;
+}
 
 function formatKstDate(dateObj) {
   const kst = new Date(dateObj.getTime() + 9 * 60 * 60 * 1000);
@@ -321,7 +396,7 @@ function getDefaultStore() {
           imageUrl: "assets/ai-sleep-care.jpg",
           ctaText: "무료 설치 상담 신청하기",
           ctaAction: "modal:consult",
-          position: "left",
+          position: "center",
           width: 400,
           startDate: "2026-01-01",
           endDate: "2027-12-31",
@@ -573,6 +648,363 @@ function generateConsultId(store) {
   return `CS-${datePart}-${seq}`;
 }
 
+function sanitizeSlug(raw) {
+  return String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function buildVisitRecord(body, req, matchedLanding) {
+  const ip = getClientIp(req);
+  const uaInfo = detectUserAgent(req.headers["user-agent"] || body.userAgent || "");
+  const sessionId = String(body.sessionId || "sess-" + Date.now());
+  const now = new Date();
+  const slug = String(body.landingSlug || "main").trim() || "main";
+  const landingName = slug === "main"
+    ? "메인 홈페이지"
+    : (matchedLanding ? matchedLanding.name : slug);
+  const referrer = String(body.referrer || "");
+  const utmSource = String(body.utmSource || "");
+  const utmMedium = String(body.utmMedium || "");
+  const utmCampaign = String(body.utmCampaign || "");
+  let referDomain = parseReferrerDomain(referrer);
+  if (body.host && referDomain === String(body.host).replace(/^www\./, "").split(":")[0]) {
+    referDomain = "(내부 이동)";
+  }
+
+  return {
+    id: "v-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+    timestamp: now.toISOString(),
+    date: formatKstDate(now),
+    hour: formatKstHour(now),
+    ip,
+    sessionId,
+    landingSlug: slug,
+    landingName,
+    path: String(body.path || "/"),
+    referrer,
+    referrerDomain: referDomain,
+    channel: referDomain === "(내부 이동)" ? "direct" : classifyChannel(referrer, utmSource, utmMedium),
+    utmSource,
+    utmMedium,
+    utmCampaign,
+    device: uaInfo.device,
+    os: uaInfo.os,
+    browser: uaInfo.browser,
+    screen: String(body.screen || ""),
+    converted: false,
+    telClicked: false,
+    isSample: false
+  };
+}
+
+function buildConsultRecord(body, req, id, matchedLanding) {
+  const ip = getClientIp(req);
+  const uaInfo = detectUserAgent(req.headers["user-agent"] || "");
+  const slug = String(body.landingSlug || "main").trim() || "main";
+  const landingName = slug === "main"
+    ? "메인 홈페이지"
+    : (matchedLanding ? matchedLanding.name : (body.landingName || slug));
+  const referrer = String(body.referrer || "");
+  const channel = classifyChannel(referrer, body.utmSource, body.utmMedium);
+  const nowIso = new Date().toISOString();
+
+  return {
+    id,
+    name: String(body.name || "").trim(),
+    phone: String(body.phone || "").trim(),
+    region: String(body.region || "").trim(),
+    memo: String(body.memo || "").trim(),
+    status: body.status || "new",
+    assignee: body.assignee || "미배정",
+    adminNote: body.adminNote || "",
+    landingSlug: slug,
+    landingName,
+    channel,
+    referrer,
+    ip,
+    device: uaInfo.device,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    history: [
+      {
+        at: nowIso,
+        status: body.status || "new",
+        note: body.isAdminManual ? "어드민 수동 상담 등록" : `온라인 상담 접수 (${landingName})`
+      }
+    ]
+  };
+}
+
+function buildBaseOverrides(name, slug, siteConfig, sourceLanding) {
+  if (sourceLanding && sourceLanding.overrides) {
+    return JSON.parse(JSON.stringify(sourceLanding.overrides));
+  }
+  return {
+    pageTitle: `리본스마트케어 | ${name || slug}`,
+    headCtaText: "설치 상담",
+    consultHeadline: "우리 부모님 댁에는\n어디에 두면 좋을까요?",
+    phoneOverride: (siteConfig && siteConfig.footer && siteConfig.footer.phone) || "1600-7835",
+    topBar: JSON.parse(JSON.stringify(siteConfig.topBar)),
+    hero: JSON.parse(JSON.stringify(siteConfig.hero))
+  };
+}
+
+async function handleConvexApiRequest(req, res, parsedUrl, pathname, method) {
+  try {
+    await ensureConvexSeeded();
+
+    if (pathname === "/api/bootstrap" && method === "GET") {
+      const slug = (parsedUrl.searchParams.get("lp") || "").trim();
+      const data = await convexQuery("cms:getBootstrap", { slug });
+      sendJson(res, 200, {
+        ok: true,
+        clientIp: getClientIp(req),
+        siteConfig: data.siteConfig,
+        landing: data.landing,
+        landingsSummary: data.landingsSummary
+      });
+      return true;
+    }
+
+    if (pathname === "/api/track" && method === "POST") {
+      const body = await parseJsonBody(req);
+      const eventType = body.eventType || "pageview";
+      const sessionId = String(body.sessionId || "sess-" + Date.now());
+
+      if (eventType === "pageview") {
+        const slug = String(body.landingSlug || "main").trim() || "main";
+        const matchedLanding = slug !== "main"
+          ? await convexQuery("cms:getLandingBySlug", { slug })
+          : null;
+        const visit = buildVisitRecord(body, req, matchedLanding);
+        await convexMutation("cms:recordPageview", { visit });
+        sendJson(res, 200, { ok: true, visitId: visit.id, ip: visit.ip });
+        return true;
+      }
+
+      if (eventType === "tel_click" || eventType === "consult_submit") {
+        await convexMutation("cms:markVisitEvent", { sessionId, eventType });
+        sendJson(res, 200, { ok: true });
+        return true;
+      }
+
+      sendJson(res, 200, { ok: true });
+      return true;
+    }
+
+    if (pathname === "/api/consults" && method === "POST") {
+      const body = await parseJsonBody(req);
+      const name = String(body.name || "").trim();
+      const phone = String(body.phone || "").trim();
+      const region = String(body.region || "").trim();
+
+      if (name.length < 2 || phone.length < 9 || region.length < 2) {
+        sendJson(res, 400, { ok: false, error: "필수 입력 항목을 확인해 주세요." });
+        return true;
+      }
+
+      const slug = String(body.landingSlug || "main").trim() || "main";
+      const matchedLanding = slug !== "main"
+        ? await convexQuery("cms:getLandingBySlug", { slug })
+        : null;
+      const datePart = formatKstDate(new Date()).replace(/-/g, "");
+      const prefix = `CS-${datePart}-`;
+      const seqNum = await convexQuery("cms:getNextConsultSeq", { prefix });
+      const id = `${prefix}${String(seqNum).padStart(3, "0")}`;
+      const consult = buildConsultRecord(body, req, id, matchedLanding);
+
+      await convexMutation("cms:createConsult", {
+        consult,
+        sessionId: body.sessionId ? String(body.sessionId) : undefined
+      });
+      sendJson(res, 201, { ok: true, consult });
+      return true;
+    }
+
+    if (pathname === "/api/auth/login" && method === "POST") {
+      const body = await parseJsonBody(req);
+      const hash = hashPassword(body.password || "");
+      const adminAuth = await convexQuery("cms:getAdminAuth", {});
+      if (!adminAuth || hash !== adminAuth.passwordHash) {
+        sendJson(res, 401, { ok: false, error: "비밀번호가 일치하지 않습니다." });
+        return true;
+      }
+      sendJson(res, 200, { ok: true, token: hash });
+      return true;
+    }
+
+    const token = req.headers["x-admin-token"] || "";
+    const adminAuth = await convexQuery("cms:getAdminAuth", {});
+    if (!token || !adminAuth || token !== adminAuth.passwordHash) {
+      sendJson(res, 401, { ok: false, error: "관리자 인증이 필요합니다." });
+      return true;
+    }
+
+    if (pathname === "/api/auth/password" && method === "PUT") {
+      const body = await parseJsonBody(req);
+      const nextPw = String(body.newPassword || "").trim();
+      if (nextPw.length < 4) {
+        sendJson(res, 400, { ok: false, error: "새 비밀번호는 4자 이상 입력해 주세요." });
+        return true;
+      }
+      const nextHash = hashPassword(nextPw);
+      await convexMutation("cms:updateAdminPassword", {
+        passwordHash: nextHash,
+        updatedAt: new Date().toISOString()
+      });
+      sendJson(res, 200, { ok: true, token: nextHash });
+      return true;
+    }
+
+    if (pathname === "/api/admin/state" && method === "GET") {
+      const state = await convexQuery("cms:getAdminState", {});
+      sendJson(res, 200, {
+        ok: true,
+        siteConfig: state.siteConfig,
+        landings: state.landings || [],
+        consults: state.consults || [],
+        visits: state.visits || []
+      });
+      return true;
+    }
+
+    if (pathname === "/api/admin/config" && method === "PUT") {
+      const body = await parseJsonBody(req);
+      if (!body.siteConfig) {
+        sendJson(res, 400, { ok: false, error: "설정 데이터가 없습니다." });
+        return true;
+      }
+      const updated = await convexMutation("cms:updateSiteConfig", {
+        siteConfig: body.siteConfig,
+        updatedAt: new Date().toISOString()
+      });
+      sendJson(res, 200, { ok: true, siteConfig: updated });
+      return true;
+    }
+
+    if (pathname === "/api/admin/landings" && method === "POST") {
+      const body = await parseJsonBody(req);
+      const rawSlug = sanitizeSlug(body.slug);
+      if (!rawSlug || rawSlug === "main" || rawSlug === "admin") {
+        sendJson(res, 400, { ok: false, error: "유효한 영문/숫자 슬러그(예: naver-ad)를 입력해 주세요." });
+        return true;
+      }
+
+      const existing = await convexQuery("cms:getLandingBySlug", { slug: rawSlug });
+      if (existing) {
+        sendJson(res, 409, { ok: false, error: "이미 사용 중인 슬러그입니다." });
+        return true;
+      }
+
+      const sourceSlug = body.sourceSlug || "main";
+      const sourceLanding = sourceSlug !== "main"
+        ? await convexQuery("cms:getLandingBySlug", { slug: sourceSlug })
+        : null;
+      const bootstrap = await convexQuery("cms:getBootstrap", {});
+      const baseOverrides = buildBaseOverrides(body.name, rawSlug, bootstrap.siteConfig, sourceLanding);
+
+      const nowIso = new Date().toISOString();
+      const created = {
+        id: "lp-" + Date.now(),
+        slug: rawSlug,
+        name: String(body.name || rawSlug).trim(),
+        status: body.status || "active",
+        memo: String(body.memo || "").trim(),
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        overrides: body.overrides ? { ...baseOverrides, ...body.overrides } : baseOverrides
+      };
+      await convexMutation("cms:createLanding", { landing: created });
+      sendJson(res, 201, { ok: true, landing: created });
+      return true;
+    }
+
+    if (pathname.startsWith("/api/admin/landings/") && (method === "PUT" || method === "DELETE")) {
+      const id = decodeURIComponent(pathname.slice("/api/admin/landings/".length));
+      if (method === "DELETE") {
+        const resDel = await convexMutation("cms:deleteLanding", { idOrSlug: id });
+        if (!resDel.deleted) {
+          sendJson(res, 404, { ok: false, error: "랜딩페이지를 찾을 수 없습니다." });
+          return true;
+        }
+        sendJson(res, 200, { ok: true });
+        return true;
+      }
+      const body = await parseJsonBody(req);
+      const patch = { ...body };
+      if (body.slug) {
+        patch.slug = sanitizeSlug(body.slug);
+      }
+      try {
+        const updated = await convexMutation("cms:updateLanding", { idOrSlug: id, patch });
+        if (!updated) {
+          sendJson(res, 404, { ok: false, error: "랜딩페이지를 찾을 수 없습니다." });
+          return true;
+        }
+        sendJson(res, 200, { ok: true, landing: updated });
+      } catch (err) {
+        if (String(err.message || "").includes("DUPLICATE_SLUG")) {
+          sendJson(res, 409, { ok: false, error: "이미 사용 중인 슬러그입니다." });
+          return true;
+        }
+        throw err;
+      }
+      return true;
+    }
+
+    if (pathname.startsWith("/api/admin/consults/") && (method === "PATCH" || method === "DELETE")) {
+      const id = decodeURIComponent(pathname.slice("/api/admin/consults/".length));
+      if (method === "DELETE") {
+        const resDel = await convexMutation("cms:deleteConsult", { id });
+        if (!resDel.deleted) {
+          sendJson(res, 404, { ok: false, error: "상담 내역을 찾을 수 없습니다." });
+          return true;
+        }
+        sendJson(res, 200, { ok: true });
+        return true;
+      }
+      const body = await parseJsonBody(req);
+      const updated = await convexMutation("cms:updateConsult", { id, patch: body });
+      if (!updated) {
+        sendJson(res, 404, { ok: false, error: "상담 내역을 찾을 수 없습니다." });
+        return true;
+      }
+      sendJson(res, 200, { ok: true, consult: updated });
+      return true;
+    }
+
+    if (pathname === "/api/admin/visits" && method === "DELETE") {
+      const mode = parsedUrl.searchParams.get("mode") || "samples";
+      const visits = await convexMutation("cms:clearVisits", { mode });
+      sendJson(res, 200, { ok: true, visits });
+      return true;
+    }
+
+    if (pathname === "/api/admin/sync" && method === "POST") {
+      const body = await parseJsonBody(req);
+      await convexMutation("cms:syncAll", {
+        siteConfig: body.siteConfig || undefined,
+        landings: Array.isArray(body.landings) ? body.landings : undefined,
+        consults: Array.isArray(body.consults) ? body.consults : undefined,
+        visits: Array.isArray(body.visits) ? body.visits : undefined
+      });
+      sendJson(res, 200, { ok: true });
+      return true;
+    }
+
+    sendJson(res, 404, { ok: false, error: "존재하지 않는 API 경로입니다." });
+    return true;
+  } catch (err) {
+    console.error("Convex API error:", err);
+    sendJson(res, 500, { ok: false, error: err.message || "서버 오류가 발생했습니다." });
+    return true;
+  }
+}
+
 async function handleApiRequest(req, res) {
   const parsedUrl = new URL(req.url || "/", "http://localhost");
   const pathname = parsedUrl.pathname.replace(/\/+$/, "") || "/";
@@ -590,6 +1022,10 @@ async function handleApiRequest(req, res) {
 
   if (!pathname.startsWith("/api/")) {
     return false;
+  }
+
+  if (getConvexUrl()) {
+    return await handleConvexApiRequest(req, res, parsedUrl, pathname, method);
   }
 
   const store = readStore();
