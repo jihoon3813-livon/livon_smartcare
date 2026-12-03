@@ -1,0 +1,11 @@
+{
+  "name": "livon-smartcare-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "리본스마트케어 홈페이지 워크스페이스",
+  "scripts": {
+    "dev": "node hoon/livon-smartcare-antigravity/dev-server.js",
+    "start": "node hoon/livon-smartcare-antigravity/dev-server.js",
+    "check": "node --check hoon/livon-smartcare-antigravity/app.js && node --check hoon/livon-smartcare-antigravity/story.js && node --check hoon/livon-smartcare-antigravity/dev-server.js"
+  }
+}
