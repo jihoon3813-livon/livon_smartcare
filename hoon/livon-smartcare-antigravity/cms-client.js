@@ -338,14 +338,7 @@
       root.classList.toggle("has-backdrop", hasCards);
     }
 
-    root.onclick = e => {
-      if (e.target !== root) return;
-      const cards = root.querySelectorAll(".layer-popup-card");
-      if (cards.length) {
-        cards[cards.length - 1].remove();
-        syncPopupBackdrop();
-      }
-    };
+    root.onclick = null;
 
     const kstNow = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
 
