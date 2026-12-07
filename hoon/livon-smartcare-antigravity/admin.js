@@ -226,7 +226,7 @@
         footer: {
           brandName: "리본스마트케어",
           brandSlogan: "부모님의 평온한 일상과 가족의 안심을 잇는 선제적 AI 시니어 스마트 돌봄 서비스",
-          companyName: "주식회사 하이디어솔루션즈",
+          companyName: "LivOn Care",
           ceo: "김영훈",
           bizNumber: "215-87-94120",
           telecomNumber: "제2024-서울강남-04821호",
@@ -242,7 +242,7 @@
             { label: "유튜브 채널", url: "https://www.youtube.com", enabled: true },
             { label: "온라인 설치 상담", url: "#contact", enabled: true }
           ],
-          copyright: "© 2026 HIDEA SOLUTIONS Co., Ltd. LIVON SMARTCARE. All rights reserved.",
+          copyright: "© 2026 LivOn Care. LIVON SMARTCARE. All rights reserved.",
           showAdminShortcut: true,
           adminShortcutLabel: "어드민 바로가기",
           termsText: "",
