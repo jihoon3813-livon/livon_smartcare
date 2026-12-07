@@ -31,6 +31,7 @@
     { label: "어머니 인물 연출", url: "assets/story/cover-person.webp" },
     { label: "케어비전 누끼", url: "assets/story/vision-cut.webp" },
     { label: "케어비전 정면", url: "assets/story/vision.webp" },
+    { label: "케어비전 영상통화", url: "assets/story/vision-facetalk.webp" },
     { label: "AI 수면 돌봄 사진", url: "assets/ai-sleep-care.jpg" },
     { label: "가족 영상통화 사진", url: "assets/family-video-call.jpg" },
     { label: "아침 식탁 연출", url: "assets/morning-editorial.webp" },
