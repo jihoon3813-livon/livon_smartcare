@@ -142,7 +142,7 @@
         topBar: {
           enabled: true,
           badge: "한시 프로모션",
-          text: "돌봄 장비 8종 11대 + 기본 LTE 통신료 포함 월 55,000원 특별 혜택 진행 중",
+          text: "돌봄 장비 5종 8대 + 기본 LTE 통신료 포함 월 77,000원 안내",
           ctaText: "혜택 확인하기 →",
           ctaAction: "#plans",
           bgColor: "#3e2723",
@@ -182,8 +182,8 @@
             {
               id: "slide-3",
               enabled: true,
-              eyebrow: "한시 프로모션 · 36개월 약정",
-              title: "장비 8종 11대 모두<br><em>월 55,000원</em>으로.",
+              eyebrow: "36개월 약정 · 기본 LTE 포함",
+              title: "장비 5종 8대 모두<br><em>월 77,000원</em>으로.",
               ctaText: "프로모션 요금 보기",
               ctaAction: "modal:pricing",
               bgGradient: "linear-gradient(112deg,#ecc8a6 0%,#e7a8ba 48%,#ce9dc9 100%)",
@@ -216,21 +216,21 @@
           ],
           strip: {
             enabled: true,
-            mainText: "장비 <b>8종 11대</b>와 기본 LTE 통신료까지",
-            priceBadge: "월 55,000원",
-            subText: "한시 프로모션 · 36개월 약정",
+            mainText: "장비 <b>5종 8대</b>와 기본 LTE 통신료까지",
+            priceBadge: "월 77,000원",
+            subText: "36개월 약정 · 완납 후 기기 소유",
             href: "#plans"
           }
         },
         popups: [],
         footer: {
-          brandName: "리본스마트케어",
+          brandName: "리본 AI홈케어",
           brandSlogan: "부모님의 평온한 일상과 가족의 안심을 잇는 선제적 AI 시니어 스마트 돌봄 서비스",
           companyName: "LivOn Care",
           ceo: "김영훈",
           bizNumber: "215-87-94120",
           telecomNumber: "제2024-서울강남-04821호",
-          address: "서울특별시 강남구 테헤란로 419, 리본스마트케어센터 8층",
+          address: "서울특별시 강남구 테헤란로 419, 리본 AI홈케어센터 8층",
           email: "care@livonsmartcare.co.kr",
           privacyOfficer: "개인정보보호책임자 박지훈 (privacy@livonsmartcare.co.kr)",
           phone: "1600-7835",
@@ -1903,7 +1903,7 @@
         (CHANNEL_META[c.channel] || CHANNEL_META.direct).label,
         c.ip || ""
       ]);
-      downloadCsv(`리본스마트케어_상담내역_${getKstTodayStr()}.csv`, headers, rows);
+      downloadCsv(`리본AI홈케어_상담내역_${getKstTodayStr()}.csv`, headers, rows);
     });
 
     // Landing clone modal
@@ -1940,7 +1940,7 @@
           createdAt: nowIso,
           updatedAt: nowIso,
           overrides: {
-            pageTitle: `리본스마트케어 | ${payload.name}`,
+            pageTitle: `리본 AI홈케어 | ${payload.name}`,
             headCtaText: "설치 상담",
             consultHeadline: "우리 부모님 댁에는\n어디에 두면 좋을까요?",
             phoneOverride: state.siteConfig.footer.phone,
@@ -2016,7 +2016,7 @@
         v.telClicked ? "Y" : "N",
         v.converted ? "Y" : "N"
       ]);
-      downloadCsv(`리본스마트케어_방문통계로그_${getKstTodayStr()}.csv`, headers, rows);
+      downloadCsv(`리본AI홈케어_방문통계로그_${getKstTodayStr()}.csv`, headers, rows);
     });
 
     // Password change modal

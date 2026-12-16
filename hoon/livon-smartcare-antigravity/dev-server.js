@@ -85,7 +85,7 @@ function start(port) {
 
   server.listen(port, HOST, () => {
     console.log("");
-    console.log("  리본스마트케어 서버가 실행되었습니다.");
+    console.log("  리본 AI홈케어 서버가 실행되었습니다.");
     console.log(`  - 홈페이지:       http://${HOST}:${port}/`);
     console.log(`  - 어드민 관리:    http://${HOST}:${port}/admin.html`);
     console.log(`  - 복제 랜딩 예시: http://${HOST}:${port}/l/family-promo`);

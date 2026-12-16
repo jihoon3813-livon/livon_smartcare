@@ -246,3 +246,30 @@ function selectCaseTab(key) {
 caseTabs.forEach(tab => {
   tab.addEventListener("click", () => selectCaseTab(tab.dataset.caseTab));
 });
+
+// Press case video toggle (lazy-load KakaoTV embed on click)
+const videoToggleBtn = document.getElementById("case-video-toggle");
+const pressImageWrap = document.getElementById("case-press-image-wrap");
+const pressVideoWrap = document.getElementById("case-press-video-wrap");
+const pressIframe = document.getElementById("case-press-iframe");
+if (videoToggleBtn && pressImageWrap && pressVideoWrap && pressIframe) {
+  videoToggleBtn.addEventListener("click", () => {
+    const isOpen = videoToggleBtn.getAttribute("aria-expanded") === "true";
+    if (isOpen) {
+      videoToggleBtn.setAttribute("aria-expanded", "false");
+      videoToggleBtn.textContent = "보도 영상 보기 ▶";
+      pressVideoWrap.hidden = true;
+      pressImageWrap.hidden = false;
+      pressIframe.removeAttribute("src");
+    } else {
+      const src = videoToggleBtn.dataset.videoSrc || "";
+      if (src && !pressIframe.getAttribute("src")) {
+        pressIframe.setAttribute("src", src);
+      }
+      videoToggleBtn.setAttribute("aria-expanded", "true");
+      videoToggleBtn.textContent = "이미지로 돌아가기";
+      pressImageWrap.hidden = true;
+      pressVideoWrap.hidden = false;
+    }
+  });
+}

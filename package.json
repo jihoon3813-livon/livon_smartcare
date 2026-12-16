@@ -2,7 +2,7 @@
   "name": "livon-smartcare-workspace",
   "version": "1.0.0",
   "private": true,
-  "description": "리본스마트케어 홈페이지 및 어드민 워크스페이스",
+  "description": "리본 AI홈케어 홈페이지 및 어드민 워크스페이스",
   "scripts": {
     "dev": "node hoon/livon-smartcare-antigravity/dev-server.js",
     "start": "node hoon/livon-smartcare-antigravity/dev-server.js",

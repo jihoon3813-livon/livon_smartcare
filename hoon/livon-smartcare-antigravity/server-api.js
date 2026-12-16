@@ -211,7 +211,7 @@ function buildSeedConsults() {
       updatedAt: new Date(now - 22 * 3600000).toISOString(),
       history: [
         { at: new Date(now - 26 * 3600000).toISOString(), status: "new", note: "웹사이트 온라인 상담 신규 접수" },
-        { at: new Date(now - 22 * 3600000).toISOString(), status: "in_progress", note: "요금 및 건강측정기 3종 연동 안내 진행" }
+        { at: new Date(now - 22 * 3600000).toISOString(), status: "in_progress", note: "요금 및 돌봄 장비 5종 8대 연동 안내 진행" }
       ]
     },
     {
@@ -233,7 +233,7 @@ function buildSeedConsults() {
       updatedAt: new Date(now - 30 * 3600000).toISOString(),
       history: [
         { at: new Date(now - 49 * 3600000).toISOString(), status: "new", note: "웹사이트 온라인 상담 신규 접수" },
-        { at: new Date(now - 30 * 3600000).toISOString(), status: "scheduled", note: "36개월 약정 월 55,000원 계약 및 방문일 확정" }
+        { at: new Date(now - 30 * 3600000).toISOString(), status: "scheduled", note: "36개월 약정 월 77,000원 계약 및 방문일 확정" }
       ]
     },
     {
@@ -244,7 +244,7 @@ function buildSeedConsults() {
       memo: "어머니 낙상 경험이 있으셔서 응급호출기랑 욕실 감지기 중요합니다.",
       status: "completed",
       assignee: "이민지 매니저",
-      adminNote: "8종 11대 전체 설치 및 자녀 3분 패밀리 앱 초대/연동 완료.",
+      adminNote: "5종 8대 전체 설치 및 자녀 3분 패밀리 앱 초대/연동 완료.",
       landingSlug: "family-promo",
       landingName: "가족 안심 캠페인 복제 랜딩",
       channel: "kakao",
@@ -315,9 +315,9 @@ function getDefaultHeroConfig() {
       {
         id: "slide-3",
         enabled: true,
-        eyebrow: "한시 프로모션 · 36개월 약정",
-        title: "장비 8종 11대 모두<br><em>월 55,000원</em>으로.",
-        ctaText: "프로모션 요금 보기",
+        eyebrow: "36개월 약정 · 기본 LTE 포함",
+        title: "장비 5종 8대 모두<br><em>월 77,000원</em>으로.",
+        ctaText: "이용 요금 보기",
         ctaAction: "modal:pricing",
         bgGradient: "linear-gradient(112deg,#ecc8a6 0%,#e7a8ba 48%,#ce9dc9 100%)",
         personImg: "assets/story/cover-person.webp",
@@ -351,9 +351,9 @@ function getDefaultHeroConfig() {
     ],
     strip: {
       enabled: true,
-      mainText: "장비 <b>8종 11대</b>와 기본 LTE 통신료까지",
-      priceBadge: "월 55,000원",
-      subText: "한시 프로모션 · 36개월 약정",
+      mainText: "장비 <b>5종 8대</b>와 기본 LTE 통신료까지",
+      priceBadge: "월 77,000원",
+      subText: "36개월 약정 · 완납 후 기기 소유",
       href: "#plans"
     }
   };
@@ -376,7 +376,7 @@ function getDefaultStore() {
       topBar: {
         enabled: true,
         badge: "한시 프로모션",
-        text: "돌봄 장비 8종 11대 + 기본 LTE 통신료 포함 월 55,000원 특별 혜택 진행 중",
+        text: "돌봄 장비 5종 8대 + 기본 LTE 통신료 포함 월 77,000원 안내",
         ctaText: "혜택 확인하기 →",
         ctaAction: "#plans",
         bgColor: "#3e2723",
@@ -391,8 +391,8 @@ function getDefaultStore() {
           id: "popup-promo-1",
           enabled: true,
           badge: "특별 할인 프로모션",
-          title: "우리 부모님 댁 안심 돌봄\n월 22,000원 할인 혜택",
-          body: "케어비전·활동감지기·응급호출기·건강측정기 8종 11대 풀패키지와 기본 LTE 통신료까지!\n36개월 약정 시 총 792,000원 절약 혜택을 지금 상담으로 확인해 보세요.",
+          title: "우리 부모님 댁 안심 돌봄\n24시간 119 연계 케어",
+          body: "케어비전·활동감지기·응급호출기 등 5종 8대 패키지와 기본 LTE 통신료까지!\n월 77,000원(36개월 약정)으로 부모님 댁 안심 돌봄을 지금 상담으로 확인해 보세요.",
           imageUrl: "assets/ai-sleep-care.jpg",
           ctaText: "무료 설치 상담 신청하기",
           ctaAction: "modal:consult",
@@ -419,14 +419,14 @@ function getDefaultStore() {
         }
       ],
       footer: {
-        brandName: "리본스마트케어",
+        brandName: "리본 AI홈케어",
         brandSlogan: "부모님의 평온한 일상과 가족의 안심을 잇는 선제적 AI 시니어 스마트 돌봄 서비스",
         companyName: "LivOn Care",
-        serviceBrand: "리본스마트케어 (LIVON SmartCare)",
+        serviceBrand: "리본 AI홈케어 (LIVON AI HomeCare)",
         ceo: "김영훈",
         bizNumber: "215-87-94120",
         telecomNumber: "제2024-서울강남-04821호",
-        address: "서울특별시 강남구 테헤란로 419, 리본스마트케어센터 8층",
+        address: "서울특별시 강남구 테헤란로 419, 리본 AI홈케어센터 8층",
         email: "care@livonsmartcare.co.kr",
         privacyOfficer: "개인정보보호책임자 박지훈 (privacy@livonsmartcare.co.kr)",
         phone: "1600-7835",
@@ -442,11 +442,11 @@ function getDefaultStore() {
           { label: "유튜브 채널", url: "https://www.youtube.com", enabled: true },
           { label: "온라인 설치 상담", url: "#contact", enabled: true }
         ],
-        copyright: "© 2026 LivOn Care. LIVON SMARTCARE. All rights reserved.",
+        copyright: "© 2026 LivOn Care. LIVON AI HOMECARE. All rights reserved.",
         showAdminShortcut: true,
         adminShortcutLabel: "어드민 바로가기",
-        termsText: "제1조(목적)\n본 약관은 LivOn Care(이하 '회사')가 제공하는 리본스마트케어 기기 구독 및 시니어 안심 돌봄 서비스의 이용조건과 절차, 회사와 이용자의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.\n\n제2조(서비스 내용)\n1. 회사는 케어비전, 활동량 감지기, 출입문 감지기, 화재감지기, 응급호출기 및 연동 건강측정기 등 약정된 장비 구성과 기본 LTE 통신 기반 알림 서비스를 제공합니다.\n2. 기본 약정 기간은 36개월이며, 완납 후 기기 소유권은 고객에게 이전됩니다.\n\n제3조(청약철회 및 중도해지)\n설치 후 약정 기간 내 중도 해지 시 할인 장비료 기준 잔여 약정 개월 수 및 회차별 요율에 따른 위약금이 발생할 수 있으며 상세 기준은 계약서 약관을 따릅니다.",
-        privacyText: "1. 수집하는 개인정보 항목\n- 필수항목: 신청자 성명, 연락처(휴대전화번호), 설치 희망 지역\n- 선택항목: 어르신 생활 패턴 및 기타 상담 문의사항, 접속 IP 및 서비스 이용기록\n\n2. 개인정보의 수집 및 이용목적\n- 리본스마트케어 설치 가능 여부 및 LTE 수신 환경 확인\n- 요금제·프로모션 상담 안내 및 방문 설치 일정 조율\n- 서비스 품질 개선 및 접속 통계 분석\n\n3. 보유 및 이용기간\n- 상담 신청일로부터 1년 보관 후 지체 없이 파기하며, 정보주체의 삭제 요청 시 즉시 파기합니다. 단, 관계 법령에 따라 보존할 필요가 있는 경우 해당 법령에서 정한 기간 동안 보관합니다."
+        termsText: "제1조(목적)\n본 약관은 LivOn Care(이하 '회사')가 제공하는 리본 AI홈케어 기기 구독 및 시니어 안심 돌봄 서비스의 이용조건과 절차, 회사와 이용자의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.\n\n제2조(서비스 내용)\n1. 회사는 케어비전, 활동량 감지기, 출입문 감지기, 화재감지기, 응급호출기 등 약정된 장비 구성과 기본 LTE 통신 기반 알림 서비스를 제공합니다.\n2. 기본 약정 기간은 36개월이며, 완납 후 기기 소유권은 고객에게 이전됩니다.\n\n제3조(청약철회 및 중도해지)\n설치 후 약정 기간 내 중도 해지 시 할인 장비료 기준 잔여 약정 개월 수 및 회차별 요율에 따른 위약금이 발생할 수 있으며 상세 기준은 계약서 약관을 따릅니다.",
+        privacyText: "1. 수집하는 개인정보 항목\n- 필수항목: 신청자 성명, 연락처(휴대전화번호), 설치 희망 지역\n- 선택항목: 어르신 생활 패턴 및 기타 상담 문의사항, 접속 IP 및 서비스 이용기록\n\n2. 개인정보의 수집 및 이용목적\n- 리본 AI홈케어 설치 가능 여부 및 LTE 수신 환경 확인\n- 요금제·프로모션 상담 안내 및 방문 설치 일정 조율\n- 서비스 품질 개선 및 접속 통계 분석\n\n3. 보유 및 이용기간\n- 상담 신청일로부터 1년 보관 후 지체 없이 파기하며, 정보주체의 삭제 요청 시 즉시 파기합니다. 단, 관계 법령에 따라 보존할 필요가 있는 경우 해당 법령에서 정한 기간 동안 보관합니다."
       }
     },
     landings: [
@@ -459,14 +459,14 @@ function getDefaultStore() {
         createdAt: "2026-11-28T09:00:00.000Z",
         updatedAt: "2026-12-02T09:00:00.000Z",
         overrides: {
-          pageTitle: "리본스마트케어 | 가족 안심 특별 프로모션",
+          pageTitle: "리본 AI홈케어 | 가족 안심 특별 프로모션",
           headCtaText: "프로모션 상담 신청",
           consultHeadline: "부모님 댁 맞춤 설치,\n특별 혜택으로 지금 시작해 보세요.",
           phoneOverride: "1600-7835",
           topBar: {
             enabled: true,
             badge: "가족 캠페인 전용",
-            text: "최대 8명 가족 앱 무료 공유 + 월 55,000원 한시 프로모션 적용 랜딩입니다",
+            text: "최대 8명 가족 앱 무료 공유 + 월 77,000원 기본 LTE 포함 랜딩입니다",
             ctaText: "무료 상담 예약 →",
             ctaAction: "modal:consult",
             bgColor: "#5b2c46",
@@ -744,7 +744,7 @@ function buildBaseOverrides(name, slug, siteConfig, sourceLanding) {
     return JSON.parse(JSON.stringify(sourceLanding.overrides));
   }
   return {
-    pageTitle: `리본스마트케어 | ${name || slug}`,
+    pageTitle: `리본 AI홈케어 | ${name || slug}`,
     headCtaText: "설치 상담",
     consultHeadline: "우리 부모님 댁에는\n어디에 두면 좋을까요?",
     phoneOverride: (siteConfig && siteConfig.footer && siteConfig.footer.phone) || "1600-7835",
@@ -1276,7 +1276,7 @@ async function handleApiRequest(req, res) {
       }
       if (!baseOverrides) {
         baseOverrides = {
-          pageTitle: `리본스마트케어 | ${body.name || rawSlug}`,
+          pageTitle: `리본 AI홈케어 | ${body.name || rawSlug}`,
           headCtaText: "설치 상담",
           consultHeadline: "우리 부모님 댁에는\n어디에 두면 좋을까요?",
           phoneOverride: store.siteConfig.footer.phone || "1600-7835",

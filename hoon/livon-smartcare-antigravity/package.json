@@ -2,7 +2,7 @@
   "name": "livon-smartcare-antigravity",
   "version": "1.0.0",
   "private": true,
-  "description": "리본스마트케어 홈페이지 및 통합 어드민",
+  "description": "리본 AI홈케어 홈페이지 및 통합 어드민",
   "scripts": {
     "dev": "node dev-server.js",
     "start": "node dev-server.js",
